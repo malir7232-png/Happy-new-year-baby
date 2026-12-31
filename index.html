@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You & Me — Happy New Year 2027</title>
+  <style>
+    :root {
+      --bg1: #090612;
+      --bg2: #1f0c2e;
+      --pink: #ff4d8d;
+      --gold: #ffbe3b;
+      --text: #fff5f8;
+      --muted: #d2b8c6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, var(--bg2), var(--bg1) 70%);
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    canvas#fx { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+
+    .scene {
+      display: none;
+      min-height: 100vh;
+      width: 100%;
+      padding: 28px 20px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+      animation: fadeIn 0.8s ease;
+    }
+    .scene.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 3.4rem);
+      background: linear-gradient(90deg, #fff, var(--gold), var(--pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 12px;
+    }
+    p.sub { color: var(--muted); max-width: 560px; line-height: 1.6; margin-bottom: 22px; }
+
+    button.btn {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 26px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #160912;
+      background: linear-gradient(90deg, var(--gold), var(--pink));
+      box-shadow: 0 10px 30px rgba(255, 77, 141, 0.35);
+      transition: transform 0.15s ease;
+    }
+    button.btn:active { transform: scale(0.95); }
+
+    /* SCENE 1: Road Walk */
+    .road-wrap {
+      width: min(92vw, 520px);
+      height: 210px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: linear-gradient(to bottom, #1c1038 0%, #3a1746 58%, #1a1a1f 58%, #111 100%);
+      margin: 18px 0 24px;
+    }
+    .road-line {
+      position: absolute;
+      bottom: 34px;
+      left: 0;
+      width: 200%;
+      height: 6px;
+      background: repeating-linear-gradient(90deg, #ffd166 0 38px, transparent 38px 72px);
+      animation: moveRoad 1.4s linear infinite;
+    }
+    @keyframes moveRoad { from { transform: translateX(0); } to { transform: translateX(-72px); } }
+    .walkers {
+      position: absolute;
+      bottom: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 52px;
+      animation: bounceWalk 0.6s ease-in-out infinite alternate;
+      filter: drop-shadow(0 6px 12px rgba(255,77,141,0.5));
+    }
+    @keyframes bounceWalk { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -8px); } }
+
+    /* SCENE 2: Door Opening */
+    .door-stage {
+      width: 240px;
+      height: 290px;
+      perspective: 900px;
+      position: relative;
+      margin: 18px 0 24px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 40px rgba(255, 190, 59, 0.28);
+      background: radial-gradient(circle, #ffdf91, #ff4d8d 75%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .door-panel {
+      position: absolute;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(135deg, #2a1230, #120816);
+      border: 1px solid rgba(255, 190, 59, 0.4);
+      transition: transform 1.2s ease;
+    }
+    .door-left { left: 0; transform-origin: left center; }
+    .door-right { right: 0; transform-origin: right center; }
+    .door-stage.open .door-left { transform: rotateY(-115deg); }
+    .door-stage.open .door-right { transform: rotateY(115deg); }
+    .inside-msg { font-weight: 800; color: #1f0618; font-size: 20px; padding: 12px; }
+
+    /* SCENE 3: Arrow & Heart */
+    .arrow-stage {
+      width: min(92vw, 480px);
+      height: 200px;
+      position: relative;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.14);
+      margin: 16px 0 24px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 48px;
+    }
+    .heart-target { font-size: 86px; transition: transform 0.25s ease, opacity 0.25s ease; }
+    .arrow {
+      position: absolute;
+      left: -80px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 46px;
+      transition: left 0.65s cubic-bezier(.2,.8,.2,1);
+    }
+    .arrow.shoot { left: calc(100% - 115px); }
+    .heart-target.boom { transform: scale(1.8); opacity: 0; }
+
+    /* SCENE 4: Burst + Photos + Voice Note */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      width: min(94vw, 760px);
+      margin: 18px 0 22px;
+    }
+    .photo-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 16px;
+      padding: 10px;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 190px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #22132e;
+    }
+    .photo-card p { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+    .audio-box {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,190,59,0.35);
+      border-radius: 18px;
+      padding: 16px 20px;
+      width: min(92vw, 440px);
+      margin: 10px auto 24px;
+    }
+    audio { width: 100%; margin-top: 10px; }
+
+    /* SCENE 5: Romantic Ending */
+    .kiss-card {
+      width: min(92vw, 420px);
+      padding: 36px 24px;
+      border-radius: 26px;
+      background: linear-gradient(160deg, rgba(255,77,141,0.18), rgba(255,190,59,0.12));
+      border: 1px solid rgba(255,255,255,0.2);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      margin-bottom: 22px;
+    }
+    .kiss-emoji { font-size: 74px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+
+  <!-- SCENE 1: Road Walk -->
+  <section class="scene active" id="s1">
+    <h1>You &amp; Me</h1>
+    <p class="sub">Naye saal ki shuruaat — ek saath chalte hue, 2027 ke darwaze tak.</p>
+    <div class="road-wrap">
+      <div class="walkers">💑</div>
+      <div class="road-line"></div>
+    </div>
+    <button class="btn" onclick="goScene('s2')">Chalein Aage →</button>
+  </section>
+
+  <!-- SCENE 2: Door Open -->
+  <section class="scene" id="s2">
+    <h1>Door To 2027</h1>
+    <p class="sub">Tap karke naye saal ka darwaza kholo.</p>
+    <div class="door-stage" id="doorStage">
+      <div class="inside-msg">Ab Andar Aao ✨</div>
+      <div class="door-panel door-left"></div>
+      <div class="door-panel door-right"></div>
+    </div>
+    <button class="btn" onclick="openDoor()">Door Kholo 🚪</button>
+  </section>
+
+  <!-- SCENE 3: Arrow Hits Heart -->
+  <section class="scene" id="s3">
+    <h1>Ek Chhota Sa Surprise</h1>
+    <p class="sub">Is teer ko dil tak jaane do...</p>
+    <div class="arrow-stage">
+      <div class="arrow" id="arrow">💘➡️</div>
+      <div class="heart-target" id="heart">❤️</div>
+    </div>
+    <button class="btn" onclick="shootArrow()">Teer Chalao 🏹</button>
+  </section>
+
+  <!-- SCENE 4: Happy New Year Baby + Photos + Voice Note -->
+  <section class="scene" id="s4">
+    <h1>Happy New Year Baby ❤️</h1>
+    <p class="sub">Har pal jo saath bitaya aur jo aane wala hai — 2027 hamare liye bahut acha hoga.</p>
+
+    <div class="gallery">
+      <div class="photo-card">
+        <img src="photo1.jpg" alt="Memory 1" onerror="this.style.opacity=0.25" />
+        <p>Hamari pehli khoobsurat yaad</p>
+      </div>
+      <div class="photo-card">
+        <img src="photo2.jpg" alt="Memory 2" onerror="this.style.opacity=0.25" />
+        <p>Har muskaan khaas hai</p>
+      </div>
+      <div class="photo-card">
+        <img src="photo3.jpg" alt="Memory 3" onerror="this.style.opacity=0.25" />
+        <p>2027 aur bhi pyara hoga</p>
+      </div>
+    </div>
+
+    <div class="audio-box">
+      <strong>Mera Ek Chhota Sa Voice Note 🎙️</strong>
+      <audio controls src="voice.mp3"></audio>
+      <p style="font-size:12px; color:#d2b8c6; margin-top:6px;">(Folder mein apni recording ko <b>voice.mp3</b> naam se save kar lena)</p>
+    </div>
+
+    <button class="btn" onclick="goScene('s5'); fireConfetti();">Last Scene →</button>
+  </section>
+
+  <!-- SCENE 5: Kiss & Future Together -->
+  <section class="scene" id="s5">
+    <div class="kiss-card">
+      <div class="kiss-emoji">👩‍❤️‍💋‍👨</div>
+      <h1>Hamesha Saath</h1>
+      <p class="sub" style="margin-bottom:0;">
+        Jo bhi hua peeche chhodo. Aane wala har din, har sapna, aur poora future saath aur khoobsurat hoga. Happy New Year 2027!
+      </p>
+    </div>
+    <button class="btn" onclick="goScene('s1')">Phir Se Dekho ↻</button>
+  </section>
+
+  <script>
+    function goScene(id) {
+      document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openDoor() {
+      document.getElementById('doorStage').classList.add('open');
+      setTimeout(() => goScene('s3'), 1350);
+    }
+
+    function shootArrow() {
+      document.getElementById('arrow').classList.add('shoot');
+      setTimeout(() => {
+        document.getElementById('heart').classList.add('boom');
+        fireConfetti();
+      }, 600);
+      setTimeout(() => goScene('s4'), 1350);
+    }
+
+    const canvas = document.getElementById('fx');
+    const ctx = canvas.getContext('2d');
+    let parts = [];
+    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resize); resize();
+
+    function fireConfetti() {
+      const colors = ['#ff4d8d', '#ffbe3b', '#ffffff', '#ff85b3'];
+      for (let i = 0; i < 120; i++) {
+        parts.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.5) * 14 - 3,
+          r: Math.random() * 6 + 3,
+          c: colors[Math.floor(Math.random() * colors.length)],
+          life: 100
+        });
+      }
+    }
+    function loop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      parts = parts.filter(p => p.life > 0);
+      for (const p of parts) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.life--;
+        ctx.globalAlpha = p.life / 100;
+        ctx.fillStyle = p.c;
+        ctx.fillRect(p.x, p.y, p.r, p.r);
+      }
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
